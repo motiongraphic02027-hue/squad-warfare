@@ -1,6 +1,6 @@
 // Squad Warfare offline cache — keeps the game playable without internet
 // after the first load. Solo mode needs no server at all.
-const CACHE = 'squad-warfare-v3-3d';
+const CACHE = 'squad-warfare-v4-br';
 const ASSETS = ['/', '/index.html', '/three.min.js', '/game3d.js', '/manifest.webmanifest', '/icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
