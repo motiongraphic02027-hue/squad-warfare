@@ -71,7 +71,7 @@ function snapshot(room) {
     })),
     bots: room.bots.map(b => ({
       id: b.id, name: b.name, x: Math.round(b.x), y: Math.round(b.y),
-      angle: +b.angle.toFixed(2), hp: Math.ceil(b.hp), score: b.score, dead: b.dead, color: b.color,
+      angle: +b.angle.toFixed(2), hp: Math.ceil(b.hp), maxHp: 100, score: b.score, dead: b.dead, color: b.color, weapon: b.weapon || 'rifle',
     })),
     bullets: room.bullets.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), team: b.team })),
   };
@@ -120,7 +120,7 @@ function spawnBots(room) {
   room.bots = names.map((name, i) => ({
     id: 'bot' + i, name, x: 200 + i * 300, y: 200 + (i % 2) * 800, angle: 0,
     hp: 100, score: 0, dead: false, respawnAt: 0, lastShot: 0, wanderAt: 0,
-    tx: 800, ty: 600, color: ['#ff5a4e', '#ff9f43', '#c56cf0', '#4ecdc4', '#f7d154'][i],
+    tx: 800, ty: 600, weapon: ['rifle','smg','shotgun','sniper','minigun'][i], color: ['#ff5a4e', '#ff9f43', '#c56cf0', '#4ecdc4', '#f7d154'][i],
   }));
 }
 function hurtPlayer(room, p, dmg, attacker) {
