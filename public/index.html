@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1026">
+<title>Squad Warfare — حرب الأصحاب</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b1026;color:#fff;
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+  #game{position:fixed;inset:0;display:none}
+  canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .screen{position:fixed;inset:0;overflow-y:auto;padding:22px 16px 40px;
+    background:radial-gradient(900px 500px at 50% -10%,#2a1e5c 0%,#141b3d 45%,#0b1026 100%)}
+  .wrap{max-width:640px;margin:0 auto;text-align:center}
+  .logo{font-size:44px;font-weight:900;letter-spacing:1px;line-height:1.05;margin:14px 0 2px;
+    color:#ffdd46;text-shadow:0 3px 0 #000,0 6px 18px rgba(0,0,0,.6)}
+  .logo span{color:#fff}
+  .sub{font-size:22px;font-weight:800;color:#53b5f9;margin:0 0 4px;text-shadow:0 2px 0 #000}
+  .credit{color:#ffd23f;font-weight:700;margin:2px 0 18px;font-size:15px}
+  .card{background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.14);border-radius:18px;
+    padding:16px;margin:12px 0;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  input[type=text]{width:100%;padding:14px;border-radius:12px;border:2px solid #33407a;background:#0e1533;
+    color:#fff;font-size:18px;text-align:center;outline:none}
+  input[type=text]:focus{border-color:#ffdd46}
+  .modes{display:flex;gap:10px;margin:12px 0}
+  .mode{flex:1;padding:14px 8px;border-radius:14px;border:3px solid #33407a;background:#131c42;cursor:pointer}
+  .mode b{display:block;font-size:19px;margin-bottom:4px}
+  .mode small{color:#aebadd;font-size:13px;line-height:1.5;display:block}
+  .mode.sel{border-color:#75f94c;background:#17351f;box-shadow:0 0 0 2px #000,0 8px 20px rgba(0,0,0,.4)}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:14px;font-weight:900}
+  .big{width:100%;padding:16px;font-size:21px;background:#75f94c;color:#062b00;
+    box-shadow:0 5px 0 #2c7a12,0 10px 24px rgba(0,0,0,.45);margin:8px 0}
+  .big:active{transform:translateY(3px);box-shadow:0 2px 0 #2c7a12}
+  .alt{width:100%;padding:14px;font-size:18px;background:#53b5f9;color:#03263f;box-shadow:0 5px 0 #1c6ea8;margin:8px 0}
+  .ghost{width:100%;padding:13px;font-size:17px;background:#232d5e;color:#fff;border:2px solid #3a4785;margin:8px 0}
+  .coins{display:inline-block;background:#3a2c00;border:2px solid #ffc400;color:#ffd23f;border-radius:999px;
+    padding:6px 18px;font-weight:900;font-size:18px}
+  .code{font-size:46px;font-weight:900;letter-spacing:8px;color:#ffdd46;direction:ltr;
+    text-shadow:0 3px 0 #000;margin:8px 0}
+  .plist{text-align:right;margin:10px 0}
+  .plist div{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 14px;margin:6px 0;font-weight:700}
+  .hint{color:#aebadd;font-size:14px;line-height:1.8}
+  .err{color:#ff8a80;font-weight:700;min-height:22px}
+  .shop{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .wcard{background:#131c42;border:3px solid #33407a;border-radius:14px;padding:12px;text-align:center}
+  .wcard.sel{border-color:#ffdd46}
+  .wcard .ic{font-size:34px}
+  .wcard b{display:block;font-size:17px;margin:4px 0}
+  .bar{height:8px;background:#0e1533;border-radius:99px;overflow:hidden;margin:4px 0}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#53b5f9,#75f94c)}
+  .wcard small{color:#aebadd;display:block;text-align:right;font-size:12px}
+  .buy{width:100%;padding:10px;margin-top:8px;background:#ffc400;color:#3a2c00;font-size:16px}
+  .buy:disabled{background:#3a4785;color:#aebadd}
+  /* HUD */
+  #hud{position:absolute;inset:0;pointer-events:none;font-weight:800}
+  .pill{position:absolute;background:rgba(8,12,34,.72);border:2px solid rgba(255,255,255,.25);
+    border-radius:999px;padding:5px 14px;font-size:15px}
+  #hpPill{top:10px;right:10px}
+  #scorePill{top:10px;left:10px}
+  #wavePill{top:10px;left:50%;transform:translateX(-50%);color:#ffdd46}
+  #ammoPill{bottom:118px;left:14px;font-size:19px}
+  #hpBar{position:absolute;top:48px;right:10px;width:170px;height:14px;background:rgba(0,0,0,.55);
+    border:2px solid rgba(255,255,255,.4);border-radius:99px;overflow:hidden}
+  #hpFill{height:100%;background:linear-gradient(90deg,#e93323,#75f94c);width:100%}
+  #minimap{position:absolute;top:74px;left:10px;width:128px;height:96px;background:rgba(8,12,34,.72);
+    border:2px solid rgba(255,255,255,.3);border-radius:10px}
+  .ctl{position:absolute;pointer-events:auto;border-radius:50%;border:3px solid rgba(255,255,255,.45);
+    background:rgba(255,255,255,.10);color:#fff;font-weight:900}
+  #joy{bottom:26px;right:22px;width:128px;height:128px}
+  #joyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;
+    background:rgba(255,221,70,.85);border:3px solid #000}
+  #fireBtn{bottom:34px;left:24px;width:104px;height:104px;font-size:19px;background:rgba(233,51,35,.55)}
+  #swapBtn{bottom:150px;left:38px;width:66px;height:66px;font-size:13px;background:rgba(83,181,249,.5)}
+  #muteBtn{top:118px;right:10px;width:46px;height:46px;font-size:19px}
+  #deadMsg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    font-size:34px;font-weight:900;text-shadow:0 3px 0 #000;background:rgba(120,0,0,.35)}
+  #results{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,25,.78);pointer-events:auto}
+  #results .card{width:min(92vw,440px);text-align:center}
+  .soloCard{border-color:#75f94c;background:linear-gradient(160deg,rgba(117,249,76,.14),rgba(83,181,249,.10))}
+  .diffs{display:flex;gap:8px;margin:10px 0}
+  .diff{flex:1;padding:11px 4px;border-radius:12px;border:3px solid #33407a;background:#131c42;cursor:pointer;font-weight:900}
+  .diff.sel{border-color:#ffdd46;background:#3a2c00;color:#ffd23f}
+  #offlineBar{display:none;background:#5c1a12;border:2px solid #ff8a80;color:#ffd9d4;border-radius:14px;
+    padding:12px;margin:12px 0;font-weight:800;line-height:1.7}
+  table{width:100%;border-collapse:collapse;margin:10px 0}
+  td,th{padding:8px;border-bottom:1px solid rgba(255,255,255,.15);font-size:16px}
+</style>
+</head>
+<body>
+
+<div class="screen" id="home">
+  <div class="wrap">
+    <div class="logo">SQUAD <span>WARFARE</span></div>
+    <p class="sub">حرب الأصحاب</p>
+    <p class="credit">من تطوير مصعب</p>
+    <div><span class="coins">🪙 <span id="coinBal">0</span></span></div>
+    <div class="card">
+      <input type="text" id="nameIn" maxlength="16" placeholder="اسمك في اللعبة">
+      <div class="modes">
+        <div class="mode sel" id="modeZombie"><b>🧟 زومبي تعاوني</b><small>انت وصحابك مع بعض ضد موجات زومبي بتزيد، وعملاق كل ٥ موجات</small></div>
+        <div class="mode" id="modeVersus"><b>⚔️ ضد بعض</b><small>كل واحد ضد التاني بالنقاط، وبوتات تكمّل العدد</small></div>
+      </div>
+      <button class="big" id="createBtn">اعمل غرفة جديدة</button>
+      <input type="text" id="codeIn" maxlength="5" placeholder="كود الغرفة" style="direction:ltr;letter-spacing:6px;text-transform:uppercase">
+      <button class="alt" id="joinBtn">ادخل غرفة صاحبك</button>
+      <p class="err" id="homeErr"></p>
+    </div>
+    <div id="offlineBar">📴 شكلك من غير نت دلوقتي — اللعب مع صحابك محتاج اتصال،
+      بس تقدر تلعب لوحدك أوفلاين مع فريق وخصوم أقوياء 👇</div>
+    <div class="card soloCard">
+      <div style="font-size:21px;font-weight:900">🎮 العب لوحدك أوفلاين</div>
+      <p class="hint" style="margin:6px 0">من غير نت خالص: في الزومبي معاك فريق بيحارب جنبك وينقذك،
+        وفي ضد بعض خصوم سريعين وتصويبهم جامد. عملاتك وأسلحتك هي هي وبتتحفظ.</p>
+      <div class="modes">
+        <div class="mode sel" id="soloZombie"><b>🧟 زومبي مع فريق</b><small>٣ زملاء أقوياء معاك ضد الموجات</small></div>
+        <div class="mode" id="soloVersus"><b>⚔️ ضد خصوم</b><small>٥ خصوم بيطاردوك ويتحركوا بذكاء</small></div>
+      </div>
+      <div class="diffs" id="diffRow">
+        <div class="diff" data-d="easy">😊 سهل</div>
+        <div class="diff" data-d="normal">😐 متوسط</div>
+        <div class="diff" data-d="hard">😤 صعب</div>
+        <div class="diff sel" data-d="beast">👹 وحش</div>
+      </div>
+      <button class="big" id="soloBtn">ابدأ لوحدك 🔥</button>
+    </div>
+    <button class="ghost" id="shopBtn">🛒 متجر الأسلحة</button>
+    <p class="hint">لعبة خفيفة جداً من غير تثبيت تقيل. اعمل غرفة وابعت الكود لصحابك،
+      وكل واحد يدخل من موبايله. التحكم: عصاية الحركة وزرار الضرب، أو WASD والماوس على الكمبيوتر.</p>
+  </div>
+</div>
+
+<div class="screen" id="shop" style="display:none">
+  <div class="wrap">
+    <div class="logo" style="font-size:34px">متجر <span>الأسلحة</span></div>
+    <div><span class="coins">🪙 <span id="coinBal2">0</span></span></div>
+    <div class="shop" id="shopGrid"></div>
+    <button class="ghost" id="shopBack">رجوع</button>
+    <p class="hint">اكسب عملات من قتل الزومبي والبوتات وعدّي الموجات، واشتري أسلحة أقوى. تقدمك بيتحفظ على موبايلك.</p>
+  </div>
+</div>
+
+<div class="screen" id="lobby" style="display:none">
+  <div class="wrap">
+    <div class="logo" style="font-size:32px">غرفة <span>الانتظار</span></div>
+    <p class="hint">ابعت الكود ده لصحابك يدخلوا بيه من موبايلاتهم:</p>
+    <div class="code" id="roomCode">-----</div>
+    <p class="hint" id="lobbyMode"></p>
+    <div class="card"><div class="plist" id="playerList"></div></div>
+    <button class="big" id="startBtn" style="display:none">ابدأ الماتش 🔥</button>
+    <p class="hint" id="waitMsg">مستني صاحب الغرفة يبدأ…</p>
+    <button class="ghost" id="leaveBtn">اخرج من الغرفة</button>
+  </div>
+</div>
+
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div class="pill" id="hpPill">❤️ 100</div>
+    <div id="hpBar"><div id="hpFill"></div></div>
+    <div class="pill" id="scorePill">⭐ 0</div>
+    <div class="pill" id="wavePill">الموجة ١</div>
+    <div class="pill" id="ammoPill">🔫 12</div>
+    <canvas id="minimap" width="128" height="96"></canvas>
+    <div class="ctl" id="joy"><div id="joyKnob"></div></div>
+    <button class="ctl" id="fireBtn">اضرب 🔥</button>
+    <button class="ctl" id="swapBtn">بدّل سلاح</button>
+    <button class="ctl" id="muteBtn">🔊</button>
+    <div id="deadMsg">متّ! هترجع بعد ثواني…</div>
+    <div id="results"><div class="card">
+      <div class="logo" style="font-size:30px">انتهى <span>الماتش</span></div>
+      <table id="resTable"></table>
+      <button class="big" id="againBtn">العب تاني</button>
+      <button class="ghost" id="exitBtn">اخرج للرئيسية</button>
+    </div></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const WORLD = { w: 1600, h: 1200 };
+const OBSTACLES = [
+  {x:300,y:220,w:180,h:60},{x:1120,y:220,w:180,h:60},{x:300,y:920,w:180,h:60},
+  {x:1120,y:920,w:180,h:60},{x:730,y:520,w:140,h:160},{x:120,y:560,w:60,h:160},
+  {x:1420,y:560,w:60,h:160},{x:730,y:90,w:140,h:50},{x:730,y:1060,w:140,h:50}];
+const WEAPONS = [
+  {key:'pistol', name:'مسدس', icon:'🔫', price:0,    dmg:35, rate:55, range:45},
+  {key:'smg',    name:'رشاش خفيف', icon:'💨', price:150, dmg:30, rate:95, range:50},
+  {key:'shotgun',name:'شوتجن', icon:'💥', price:350, dmg:85, rate:25, range:35},
+  {key:'rifle',  name:'بندقية هجومية', icon:'🎯', price:700, dmg:60, rate:75, range:80},
+  {key:'sniper', name:'قناصة', icon:'🔭', price:1200,dmg:100,rate:15, range:100},
+  {key:'minigun',name:'ميني جن', icon:'🌪️', price:2000,dmg:45, rate:100,range:60},
+];
+// saved progress
+let save = JSON.parse(localStorage.getItem('squadWarfareSave') || '{"coins":0,"owned":["pistol"],"weapon":"pistol","name":""}');
+function persist(){ localStorage.setItem('squadWarfareSave', JSON.stringify(save)); refreshCoins(); }
+function refreshCoins(){ $('coinBal').textContent = save.coins; $('coinBal2').textContent = save.coins; }
+$('nameIn').value = save.name || '';
+refreshCoins();
+
+let mode = 'zombie';
+$('modeZombie').onclick = () => { mode='zombie'; $('modeZombie').classList.add('sel'); $('modeVersus').classList.remove('sel'); };
+$('modeVersus').onclick = () => { mode='versus'; $('modeVersus').classList.add('sel'); $('modeZombie').classList.remove('sel'); };
+
+// shop
+function renderShop(){
+  $('shopGrid').innerHTML = WEAPONS.map(w => {
+    const owned = save.owned.includes(w.key), sel = save.weapon === w.key;
+    return `<div class="wcard ${sel?'sel':''}"><div class="ic">${w.icon}</div><b>${w.name}</b>
+      <small>القوة</small><div class="bar"><i style="width:${w.dmg}%"></i></div>
+      <small>السرعة</small><div class="bar"><i style="width:${w.rate}%"></i></div>
+      <small>المدى</small><div class="bar"><i style="width:${w.range}%"></i></div>
+      <button class="buy" data-w="${w.key}" ${!owned && save.coins < w.price ? 'disabled' : ''}>
+      ${sel ? '✅ مختار' : owned ? 'اختره' : '🪙 ' + w.price}</button></div>`;
+  }).join('');
+  document.querySelectorAll('.buy').forEach(b => b.onclick = () => {
+    const w = WEAPONS.find(x => x.key === b.dataset.w);
+    if (!save.owned.includes(w.key)) {
+      if (save.coins < w.price) return;
+      save.coins -= w.price; save.owned.push(w.key);
+    }
+    save.weapon = w.key; persist(); renderShop(); beep(880, .08, 'square');
+  });
+  refreshCoins();
+}
+$('shopBtn').onclick = () => { $('home').style.display='none'; $('shop').style.display='block'; renderShop(); };
+$('shopBack').onclick = () => { $('shop').style.display='none'; $('home').style.display='block'; };
+
+// sound (synthesized, no files)
+let audioCtx = null, muted = false;
+function beep(freq, dur, type, vol){
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || .05, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch(e){}
+}
+$('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = muted ? '🔇' : '🔊'; };
+
+// ---------- networking ----------
+let roomCode = null, myId = null, snap = null, es = null, inGame = false, lastCoins = 0;
+async function api(path, body){
+  const r = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {}) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'حصل خطأ، حاول تاني');
+  return data;
+}
+function playerName(){
+  const n = $('nameIn').value.trim() || 'بطل';
+  save.name = n; persist(); return n;
+}
+async function enterRoom(data){
+  roomCode = data.code; myId = data.playerId; snap = data.snapshot; lastCoins = 0;
+  $('home').style.display = 'none'; $('shop').style.display = 'none';
+  $('lobby').style.display = 'block';
+  $('roomCode').textContent = roomCode;
+  $('lobbyMode').textContent = snap.mode === 'zombie' ? '🧟 مود الزومبي التعاوني' : '⚔️ مود ضد بعض';
+  if (es) es.close();
+  es = new EventSource('/api/rooms/' + roomCode + '/events');
+  es.onmessage = ev => { snap = JSON.parse(ev.data); onSnapshot(); };
+}
+$('createBtn').onclick = async () => {
+  $('homeErr').textContent = '';
+  try { enterRoom(await api('/api/rooms', { name: playerName(), mode, owned: save.owned, weapon: save.weapon })); }
+  catch(e){ $('homeErr').textContent = e.message; }
+};
+$('joinBtn').onclick = async () => {
+  $('homeErr').textContent = '';
+  const code = $('codeIn').value.trim().toUpperCase();
+  if (code.length < 4) { $('homeErr').textContent = 'اكتب كود الغرفة الأول'; return; }
+  try { enterRoom(await api('/api/rooms/' + code + '/join', { name: playerName(), owned: save.owned, weapon: save.weapon })); }
+  catch(e){ $('homeErr').textContent = e.message; }
+};
+$('startBtn').onclick = async () => { try { await api('/api/rooms/' + roomCode + '/start', { playerId: myId }); } catch(e){ alert(e.message); } };
+$('againBtn').onclick = async () => {
+  $('results').style.display = 'none';
+  if (solo.active) { startSolo(solo.mode, solo.diff); return; }
+  if (snap && snap.hostId === myId) { try { await api('/api/rooms/' + roomCode + '/start', { playerId: myId }); } catch(e){} }
+  else { $('game').style.display = 'none'; $('lobby').style.display = 'block'; inGame = false; }
+};
+function leave(){
+  solo.active = false;
+  if (es) es.close(); es = null; roomCode = null; myId = null; snap = null; inGame = false;
+  $('game').style.display = 'none'; $('lobby').style.display = 'none'; $('home').style.display = 'block';
+}
+$('leaveBtn').onclick = leave;
+$('exitBtn').onclick = leave;
+
+function me(){ return snap ? snap.players.find(p => p.id === myId) : null; }
+function onSnapshot(){
+  if (!snap) return;
+  const m = me();
+  if (m && m.coins > lastCoins) { save.coins += (m.coins - lastCoins); persist(); }
+  if (m) lastCoins = m.coins;
+  if (!inGame) {
+    $('playerList').innerHTML = snap.players.map(p =>
+      `<div>${p.isHost ? '👑' : '🎮'} ${p.name}${p.id === myId ? ' (انت)' : ''}</div>`).join('');
+    const isHost = snap.hostId === myId;
+    $('startBtn').style.display = isHost ? 'block' : 'none';
+    $('waitMsg').style.display = isHost ? 'none' : 'block';
+    if (snap.started) startGame();
+  } else if (!snap.started) {
+    showResults();
+  }
+}
+// ---------- game ----------
+const cv = $('cv'), ctx = cv.getContext('2d');
+const mm = $('minimap').getContext('2d');
+let myPos = { x: 800, y: 600 }, myAngle = 0, keys = {}, firing = false, mouseAim = null;
+let joyVec = { x: 0, y: 0 }, lastSend = 0, particles = [], shake = 0, prevHp = 100;
+function resize(){ cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', resize); resize();
+function startGame(){
+  inGame = true; lastCoins = 0;
+  $('lobby').style.display = 'none'; $('game').style.display = 'block';
+  $('results').style.display = 'none';
+  const m = me(); if (m) { myPos = { x: m.x, y: m.y }; prevHp = m.hp; }
+  beep(523, .12, 'square'); setTimeout(() => beep(784, .15, 'square'), 130);
+  requestAnimationFrame(loop);
+}
+function showResults(){
+  inGame = false;
+  const allRows = solo.active ? [...(snap.players || []), ...(snap.bots || [])] : [...(snap.players || [])];
+  const rows = allRows.sort((a,b) => b.score - a.score)
+    .map((p,i) => `<tr><td>${i+1}</td><td>${p.name}${p.id===myId?' (انت)':''}</td><td>⭐ ${p.score}</td><td>🎯 ${p.kills}</td><td>🪙 ${p.coins}</td></tr>`).join('');
+  $('resTable').innerHTML = '<tr><th>#</th><th>اللاعب</th><th>نقاط</th><th>قتلات</th><th>عملات</th></tr>' + rows;
+  $('results').style.display = 'flex';
+}
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key === ' ') firing = true; });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; if (e.key === ' ') firing = false; });
+cv.addEventListener('pointermove', e => { mouseAim = { x: e.clientX, y: e.clientY }; });
+cv.addEventListener('pointerdown', e => { mouseAim = { x: e.clientX, y: e.clientY }; firing = true; });
+addEventListener('pointerup', () => { if (!fireHeld) firing = false; });
+// joystick
+let joyId = null, fireHeld = false;
+const joy = $('joy'), knob = $('joyKnob');
+joy.addEventListener('pointerdown', e => { joyId = e.pointerId; joy.setPointerCapture(joyId); joyMove(e); });
+joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyMove(e); });
+const joyEnd = e => { if (e.pointerId === joyId) { joyId = null; joyVec = {x:0,y:0}; knob.style.transform = ''; } };
+joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+function joyMove(e){
+  const r = joy.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
+  let dx = e.clientX - cx, dy = e.clientY - cy;
+  const d = Math.hypot(dx, dy), max = 44;
+  if (d > max) { dx = dx/d*max; dy = dy/d*max; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+  joyVec = { x: dx/max, y: dy/max };
+}
+$('fireBtn').addEventListener('pointerdown', e => { e.preventDefault(); fireHeld = true; firing = true; });
+$('fireBtn').addEventListener('pointerup', () => { fireHeld = false; firing = false; });
+$('swapBtn').onclick = () => {
+  const owned = WEAPONS.filter(w => save.owned.includes(w.key));
+  const i = owned.findIndex(w => w.key === save.weapon);
+  save.weapon = owned[(i + 1) % owned.length].key; persist();
+  beep(660, .07, 'square'); if (!solo.active) sendState(true);
+};
+function nearestEnemy(){
+  if (!snap) return null;
+  let best = null, bd = 560 ** 2;
+  const consider = e => { const d = (e.x-myPos.x)**2 + (e.y-myPos.y)**2; if (d < bd) { bd = d; best = e; } };
+  (snap.zombies || []).forEach(consider);
+  (snap.bots || []).filter(b => !b.dead).forEach(consider);
+  if (snap.mode === 'versus') snap.players.filter(p => p.id !== myId && !p.dead).forEach(consider);
+  return best;
+}
+async function sendState(force){
+  const now = performance.now();
+  if (!force && now - lastSend < 66) return;
+  lastSend = now;
+  try {
+    await fetch('/api/rooms/' + roomCode + '/state', { method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ playerId: myId, x: myPos.x, y: myPos.y, angle: myAngle,
+        firing, weapon: save.weapon }) });
+  } catch(e){}
+}
+let lastT = performance.now();
+function loop(t){
+  if (!inGame) return;
+  const dt = Math.min(.05, (t - lastT) / 1000); lastT = t;
+  const m = me();
+  if (m && !m.dead) {
+    let vx = joyVec.x, vy = joyVec.y;
+    if (keys['w'] || keys['arrowup']) vy -= 1;
+    if (keys['s'] || keys['arrowdown']) vy += 1;
+    if (keys['a'] || keys['arrowleft']) vx -= 1;
+    if (keys['d'] || keys['arrowright']) vx += 1;
+    const len = Math.hypot(vx, vy);
+    if (len > .12) {
+      const sp = 245 * Math.min(1, len);
+      myPos.x += vx/len*sp*dt; myPos.y += vy/len*sp*dt;
+      if (!firing && !mouseAim) myAngle = Math.atan2(vy, vx);
+    }
+    myPos.x = Math.max(18, Math.min(WORLD.w-18, myPos.x));
+    myPos.y = Math.max(18, Math.min(WORLD.h-18, myPos.y));
+    for (const o of OBSTACLES) {
+      const cx = Math.max(o.x, Math.min(o.x+o.w, myPos.x)), cy = Math.max(o.y, Math.min(o.y+o.h, myPos.y));
+      const dx = myPos.x-cx, dy = myPos.y-cy, d2 = dx*dx+dy*dy;
+      if (d2 < 18*18 && d2 > 0) { const d = Math.sqrt(d2); myPos.x = cx+dx/d*18; myPos.y = cy+dy/d*18; }
+    }
+    const enemy = nearestEnemy();
+    if (firing && enemy) myAngle = Math.atan2(enemy.y - myPos.y, enemy.x - myPos.x);
+    else if (mouseAim && (keys[' '] || firing)) {
+      const cam = camera();
+      myAngle = Math.atan2(mouseAim.y + cam.y - myPos.y, mouseAim.x + cam.x - myPos.x);
+    }
+    if (m.hp < prevHp) { shake = 8; beep(140, .15, 'sawtooth', .08); }
+    prevHp = m.hp;
+  }
+  if (solo.active) tickSolo(dt); else sendState(false);
+  draw();
+  requestAnimationFrame(loop);
+}
+function camera(){
+  const vw = innerWidth, vh = innerHeight;
+  return { x: Math.max(0, Math.min(WORLD.w-vw, myPos.x - vw/2)),
+           y: Math.max(0, Math.min(WORLD.h-vh, myPos.y - vh/2)) };
+}
+function drawSoldier(x, y, angle, color, name, hp, maxHp, isMe){
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, 16, 18, 7, 0, 0, 7); ctx.fill();
+  ctx.rotate(angle);
+  ctx.fillStyle = '#222'; ctx.fillRect(10, -3, 26, 6);           // gun
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 7); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke();
+  ctx.fillStyle = '#f2c79b'; ctx.beginPath(); ctx.arc(2, 0, 9, 0, 7); ctx.fill(); // head
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(0, 0, 10, Math.PI*.6, Math.PI*1.5); ctx.fill(); // helmet
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 13px Tahoma'; ctx.textAlign = 'center';
+  ctx.fillText(name + (isMe ? ' (انت)' : ''), x, y - 30);
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x-22, y-27, 44, 6);
+  ctx.fillStyle = hp > 35 ? '#75f94c' : '#e93323';
+  ctx.fillRect(x-22, y-27, 44 * Math.max(0, hp/maxHp), 6);
+}
+function drawZombie(z, cam){
+  const x = z.x - cam.x, y = z.y - cam.y, r = z.giant ? 36 : 19;
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(0, r*.8, r, r*.35, 0, 0, 7); ctx.fill();
+  ctx.rotate(z.angle);
+  ctx.fillStyle = z.giant ? '#2e7d32' : '#4c9a4c';
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#0c2b0c'; ctx.stroke();
+  ctx.fillStyle = '#7fbf5f';
+  ctx.beginPath(); ctx.arc(r*.9, -r*.55, r*.34, 0, 7); ctx.arc(r*.9, r*.55, r*.34, 0, 7); ctx.fill(); // arms
+  ctx.fillStyle = '#a8d08d'; ctx.beginPath(); ctx.arc(r*.15, 0, r*.5, 0, 7); ctx.fill(); // head
+  ctx.fillStyle = '#e93323';
+  ctx.beginPath(); ctx.arc(r*.35, -r*.18, r*.09, 0, 7); ctx.arc(r*.35, r*.18, r*.09, 0, 7); ctx.fill(); // eyes
+  ctx.restore();
+  if (z.giant) {
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x-45, y-r-16, 90, 9);
+    ctx.fillStyle = '#e93323'; ctx.fillRect(x-45, y-r-16, 90*Math.max(0,z.hp/z.maxHp), 9);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 13px Tahoma'; ctx.textAlign = 'center';
+    ctx.fillText('👹 العملاق', x, y-r-20);
+  }
+}
+function draw(){
+  const vw = innerWidth, vh = innerHeight, cam = camera();
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  if (shake > 0) { ctx.translate((Math.random()-.5)*shake, (Math.random()-.5)*shake); shake *= .85; if (shake < .5) shake = 0; }
+  // ground
+  const g = ctx.createLinearGradient(0, 0, 0, vh);
+  g.addColorStop(0, '#1d2b1e'); g.addColorStop(1, '#121f16');
+  ctx.fillStyle = g; ctx.fillRect(-10, -10, vw+20, vh+20);
+  ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
+  for (let x = -(cam.x % 80); x < vw; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, vh); ctx.stroke(); }
+  for (let y = -(cam.y % 80); y < vh; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(vw, y); ctx.stroke(); }
+  // world border
+  ctx.strokeStyle = '#ffdd46'; ctx.lineWidth = 4;
+  ctx.strokeRect(-cam.x, -cam.y, WORLD.w, WORLD.h);
+  // obstacles
+  for (const o of OBSTACLES) {
+    const x = o.x-cam.x, y = o.y-cam.y;
+    ctx.fillStyle = '#5b4a35'; ctx.fillRect(x, y, o.w, o.h);
+    ctx.fillStyle = '#7a6547'; ctx.fillRect(x, y, o.w, 10);
+    ctx.strokeStyle = '#2e2417'; ctx.lineWidth = 3; ctx.strokeRect(x, y, o.w, o.h);
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2;
+    for (let i = 1; i < o.w/36; i++) { ctx.beginPath(); ctx.moveTo(x+i*36, y); ctx.lineTo(x+i*36, y+o.h); ctx.stroke(); }
+  }
+  if (!snap) return;
+  for (const z of snap.zombies) drawZombie(z, cam);
+  for (const b of snap.bots) if (!b.dead) drawSoldier(b.x-cam.x, b.y-cam.y, b.angle, b.color, b.name, b.hp, 100, false);
+  for (const p of snap.players) {
+    if (p.dead) continue;
+    if (p.id === myId) drawSoldier(myPos.x-cam.x, myPos.y-cam.y, myAngle, p.color, p.name, p.hp, p.maxHp, true);
+    else drawSoldier(p.x-cam.x, p.y-cam.y, p.angle, p.color, p.name, p.hp, p.maxHp, false);
+  }
+  // bullets + muzzle particles
+  ctx.fillStyle = '#ffe66d';
+  for (const b of snap.bullets) {
+    ctx.beginPath(); ctx.arc(b.x-cam.x, b.y-cam.y, 3.5, 0, 7); ctx.fill();
+    particles.push({ x:b.x, y:b.y, life:.12 });
+  }
+  particles = particles.filter(p => (p.life -= .016) > 0);
+  ctx.fillStyle = 'rgba(255,180,60,.5)';
+  for (const p of particles) { ctx.beginPath(); ctx.arc(p.x-cam.x, p.y-cam.y, 5, 0, 7); ctx.fill(); }
+  // HUD
+  const m = me();
+  if (m) {
+    $('hpPill').textContent = '❤️ ' + m.hp;
+    $('hpFill').style.width = Math.max(0, m.hp/m.maxHp*100) + '%';
+    $('scorePill').textContent = '⭐ ' + m.score + '   🪙 ' + (save.coins);
+    const w = WEAPONS.find(x => x.key === m.weapon);
+    $('ammoPill').textContent = (w ? w.icon + ' ' + w.name + ' ' : '') + (m.reloading ? 'بيعمّر…' : m.ammo);
+    $('deadMsg').style.display = m.dead ? 'flex' : 'none';
+    if (m.dead) $('deadMsg').textContent = solo.active && solo.mode === 'zombie'
+      ? 'وقعت! زميلك جاي ينقذك…' : 'متّ! هترجع بعد ثواني…';
+  }
+  if (snap.mode === 'zombie') $('wavePill').textContent = '🧟 الموجة ' + Math.max(1, snap.wave) + ' — باقي ' + snap.zombies.length;
+  else {
+    const left = Math.max(0, Math.ceil((snap.endsAt - Date.now())/1000));
+    $('wavePill').textContent = '⏱️ ' + Math.floor(left/60) + ':' + String(left%60).padStart(2,'0');
+  }
+  // minimap
+  mm.clearRect(0, 0, 128, 96);
+  mm.fillStyle = 'rgba(20,40,24,.9)'; mm.fillRect(0, 0, 128, 96);
+  const sx = 128/WORLD.w, sy = 96/WORLD.h;
+  mm.fillStyle = '#5b4a35';
+  for (const o of OBSTACLES) mm.fillRect(o.x*sx, o.y*sy, o.w*sx, o.h*sy);
+  mm.fillStyle = '#75f94c';
+  for (const z of snap.zombies) { mm.beginPath(); mm.arc(z.x*sx, z.y*sy, z.giant?4:2, 0, 7); mm.fill(); }
+  mm.fillStyle = '#ff5a4e';
+  for (const b of snap.bots) if (!b.dead) { mm.beginPath(); mm.arc(b.x*sx, b.y*sy, 3, 0, 7); mm.fill(); }
+  for (const p of snap.players) {
+    mm.fillStyle = p.id === myId ? '#ffdd46' : '#53b5f9';
+    mm.beginPath(); mm.arc((p.id===myId?myPos.x:p.x)*sx, (p.id===myId?myPos.y:p.y)*sy, 3.5, 0, 7); mm.fill();
+  }
+}
+// ================= OFFLINE SOLO MODE (no server calls) =================
+const WSTATS = {
+  pistol:{dmg:12,rate:320,speed:620,pellets:1,spread:.03,mag:12,reload:900},
+  smg:{dmg:8,rate:95,speed:660,pellets:1,spread:.09,mag:32,reload:1200},
+  shotgun:{dmg:9,rate:750,speed:560,pellets:6,spread:.22,mag:6,reload:1600},
+  rifle:{dmg:18,rate:150,speed:820,pellets:1,spread:.02,mag:30,reload:1400},
+  sniper:{dmg:70,rate:1100,speed:1150,pellets:1,spread:0,mag:5,reload:2000},
+  minigun:{dmg:7,rate:55,speed:700,pellets:1,spread:.13,mag:120,reload:2600}};
+const DIFFS = {
+  easy:  {label:'سهل',  react:820, aimErr:.21,  speed:145, dmgMul:.38, burst:1, pause:1250,  lead:.2, hp:90,  strafe:.4, cover:.25},
+  normal:{label:'متوسط',react:420, aimErr:.10,  speed:185, dmgMul:.75, burst:3, pause:650,  lead:.45,hp:100, strafe:.7, cover:.5},
+  hard:  {label:'صعب',  react:240, aimErr:.055, speed:220, dmgMul:.95, burst:5, pause:420,  lead:.75,hp:110, strafe:1,  cover:.8},
+  beast: {label:'وحش',  react:120, aimErr:.028, speed:255, dmgMul:1.15,burst:8, pause:260,  lead:1,  hp:125, strafe:1.3,cover:1}};
+const BOT_NAMES = ['الصقر','الذئب','العقرب','النمر','الثعلب','الأسد','الوحش','القناص'];
+const BOT_COLORS = ['#ff5a4e','#ff9f43','#c56cf0','#4ecdc4','#f7d154','#53b5f9','#75f94c','#ff7ab6'];
+let solo = { active:false, mode:'zombie', diff:'beast', waveState:'waiting', nextWaveAt:0, startedAt:0 };
+let soloModeSel = 'zombie', soloDiffSel = 'beast';
+$('soloZombie').onclick = () => { soloModeSel='zombie'; $('soloZombie').classList.add('sel'); $('soloVersus').classList.remove('sel'); };
+$('soloVersus').onclick = () => { soloModeSel='versus'; $('soloVersus').classList.add('sel'); $('soloZombie').classList.remove('sel'); };
+document.querySelectorAll('.diff').forEach(el => el.onclick = () => {
+  soloDiffSel = el.dataset.d;
+  document.querySelectorAll('.diff').forEach(x => x.classList.toggle('sel', x === el));
+  beep(700,.06,'square');
+});
+$('soloBtn').onclick = () => startSolo(soloModeSel, soloDiffSel);
+
+function losClear(a, b){
+  for (const o of OBSTACLES){
+    const steps = 24;
+    for (let i=1;i<steps;i++){
+      const x = a.x + (b.x-a.x)*i/steps, y = a.y + (b.y-a.y)*i/steps;
+      if (x>o.x && x<o.x+o.w && y>o.y && y<o.y+o.h) return false;
+    }
+  }
+  return true;
+}
+function coverPoint(from, threat){
+  // a spot just behind the nearest obstacle relative to the threat
+  let best=null, bd=1e18;
+  for (const o of OBSTACLES){
+    const cx=o.x+o.w/2, cy=o.y+o.h/2;
+    const dx=cx-threat.x, dy=cy-threat.y, d=Math.hypot(dx,dy)||1;
+    const px=cx+dx/d*(Math.max(o.w,o.h)/2+34), py=cy+dy/d*(Math.max(o.w,o.h)/2+34);
+    const cost=(px-from.x)**2+(py-from.y)**2;
+    if (cost<bd){ bd=cost; best={x:Math.max(24,Math.min(WORLD.w-24,px)),y:Math.max(24,Math.min(WORLD.h-24,py))}; }
+  }
+  return best;
+}
+function makeBot(i, team, diff){
+  const D = DIFFS[diff];
+  const weapons = diff==='easy' ? ['pistol','smg']
+    : diff==='normal' ? ['smg','rifle','shotgun']
+    : ['rifle','smg','shotgun','sniper','minigun'];
+  return { id:'bot'+i, name:BOT_NAMES[i%BOT_NAMES.length], team,
+    x:200+Math.random()*1200, y:200+Math.random()*800, angle:0,
+    hp:D.hp, maxHp:D.hp, score:0, kills:0, coins:0, dead:false, down:false,
+    color:BOT_COLORS[i%BOT_COLORS.length], weapons, weapon:weapons[0],
+    ammo:WSTATS[weapons[0]].mag, reloadingUntil:0, lastShot:0, burstLeft:0, burstPauseUntil:0,
+    seenAt:0, target:null, strafeDir:Math.random()<.5?-1:1, strafeAt:0,
+    tx:800, ty:600, wanderAt:0, healAt:0, reviveT:0, respawnAt:0, bleedAt:0,
+    vx:0, vy:0, skill:.85+Math.random()*.3 };
+}
+function startSolo(mode, diff){
+  if (es) { es.close(); es=null; }
+  roomCode=null;
+  const name = playerName();
+  const meP = { id:'solo', name, isHost:true, x:800, y:790, angle:0, hp:100, maxHp:100,
+    score:0, kills:0, coins:0, weapon:save.weapon, ammo:WSTATS[save.weapon].mag,
+    reloading:false, reloadingUntil:0, lastShot:0, dead:false, down:false, bleedAt:0, respawnAt:0, color:'#ffd23f' };
+  const bots = mode==='zombie'
+    ? [0,1,2].map(i => { const b=makeBot(i,'ally',diff); b.x=690+i*110; b.y=880; return b; })
+    : [0,1,2,3,4].map(i => makeBot(i,'enemy',diff));
+  solo = { active:true, mode, diff, waveState:'waiting', nextWaveAt:performance.now()+1200, startedAt:Date.now() };
+  myId = 'solo'; lastCoins = 0;
+  snap = { code:'SOLO', mode, started:true, hostId:'solo', wave:0,
+    endsAt:Date.now()+180000, players:[meP], zombies:[], bots, bullets:[] };
+  myPos = { x:800, y:790 }; myAngle = 0; prevHp = 100;
+  $('home').style.display='none'; $('shop').style.display='none'; $('lobby').style.display='none';
+  $('game').style.display='block'; $('results').style.display='none';
+  inGame = true; lastT = performance.now();
+  beep(523,.12,'square'); setTimeout(()=>beep(784,.15,'square'),130);
+  requestAnimationFrame(loop);
+}
+function soloAward(coins, score){
+  const m = snap.players[0];
+  m.coins += coins; m.score += score;
+  save.coins += coins; persist();
+}
+function soloShoot(shooter, angle, team, dmgMul){
+  const w = WSTATS[shooter.weapon], now = performance.now();
+  if (now - shooter.lastShot < w.rate || now < shooter.reloadingUntil) return false;
+  if (shooter.ammo <= 0){ shooter.reloadingUntil = now + w.reload; return false; }
+  shooter.lastShot = now; shooter.ammo -= 1;
+  for (let i=0;i<w.pellets;i++){
+    const a = angle + (Math.random()-.5)*2*w.spread;
+    snap.bullets.push({ x:shooter.x+Math.cos(angle)*24, y:shooter.y+Math.sin(angle)*24,
+      vx:Math.cos(a)*w.speed, vy:Math.sin(a)*w.speed, dmg:w.dmg*(dmgMul||1),
+      team, owner:shooter, life:1.4 });
+  }
+  if (shooter.ammo===0) shooter.reloadingUntil = now + w.reload;
+  if (team==='player') beep(shooter.weapon==='shotgun'?180:520,.05,'square',.03);
+  return true;
+}
+function botPickWeapon(bot, dist){
+  let want = bot.weapon;
+  if (dist < 200 && bot.weapons.includes('shotgun')) want='shotgun';
+  else if (dist > 520 && bot.weapons.includes('sniper')) want='sniper';
+  else if (dist > 300 && bot.weapons.includes('rifle')) want='rifle';
+  else if (bot.weapons.includes('smg')) want='smg';
+  if (want !== bot.weapon){ bot.weapon=want; bot.ammo=WSTATS[want].mag; bot.reloadingUntil=performance.now()+350; }
+}
+function botMove(bot, tx, ty, speed, dt){
+  let dx=tx-bot.x, dy=ty-bot.y; const d=Math.hypot(dx,dy);
+  if (d<6){ bot.vx=bot.vy=0; return; }
+  dx/=d; dy/=d;
+  // obstacle avoidance: probe ahead, steer around corners
+  const probe={x:bot.x+dx*70, y:bot.y+dy*70};
+  for (const o of OBSTACLES){
+    if (probe.x>o.x-16 && probe.x<o.x+o.w+16 && probe.y>o.y-16 && probe.y<o.y+o.h+16){
+      const side = (bot.x<o.x+o.w/2 ? -1:1) * (Math.abs(dy)>Math.abs(dx)?1:-1);
+      const px=-dy*side, py=dx*side;
+      dx+=px*1.4; dy+=py*1.4;
+      const l=Math.hypot(dx,dy)||1; dx/=l; dy/=l;
+      break;
+    }
+  }
+  bot.vx=dx*speed; bot.vy=dy*speed;
+  bot.x+=bot.vx*dt; bot.y+=bot.vy*dt;
+  collideLocal(bot,18);
+}
+function collideLocal(e,r){
+  for (const o of OBSTACLES){
+    const cx=Math.max(o.x,Math.min(o.x+o.w,e.x)), cy=Math.max(o.y,Math.min(o.y+o.h,e.y));
+    const dx=e.x-cx, dy=e.y-cy, d2=dx*dx+dy*dy;
+    if (d2<r*r && d2>0){ const d=Math.sqrt(d2); e.x=cx+dx/d*r; e.y=cy+dy/d*r; }
+    else if (d2===0){ e.y=o.y-r; }
+  }
+  e.x=Math.max(r,Math.min(WORLD.w-r,e.x)); e.y=Math.max(r,Math.min(WORLD.h-r,e.y));
+}
+function botThink(bot, dt, now){
+  const D = DIFFS[solo.diff], m = snap.players[0];
+  if (bot.dead) return;
+  if (bot.down){ // zombie mode: waiting for revive
+    if (now > bot.bleedAt){ bot.dead=true; bot.down=false; bot.respawnAt=now+20000; }
+    return;
+  }
+  if (bot.reloadingUntil && now>=bot.reloadingUntil){ bot.ammo=WSTATS[bot.weapon].mag; bot.reloadingUntil=0; }
+  // choose target
+  let target=null;
+  if (solo.mode==='zombie'){
+    // protect the player: prioritize zombie closest to player, giants, then weakest
+    const pool=[...snap.zombies].sort((a,b)=>{
+      const pa=(a.x-m.x)**2+(a.y-m.y)**2 - (a.giant?90000:0) + a.hp*40;
+      const pb=(b.x-m.x)**2+(b.y-m.y)**2 - (b.giant?90000:0) + b.hp*40;
+      return pa-pb; });
+    target=pool[0]||null;
+    // revive duty: player down -> nearest ally goes to revive
+    if (m.down){
+      const allies=snap.bots.filter(b=>!b.dead&&!b.down);
+      const nearest=allies.sort((a,b)=>((a.x-m.x)**2+(a.y-m.y)**2)-((b.x-m.x)**2+(b.y-m.y)**2))[0];
+      if (bot===nearest){
+        bot.angle=Math.atan2(m.y-bot.y,m.x-bot.x);
+        if (Math.hypot(m.x-bot.x,m.y-bot.y)>44) botMove(bot,m.x,m.y,D.speed*1.15*bot.skill,dt);
+        else { bot.reviveT+=dt; if (bot.reviveT>2.2){ m.down=false; m.dead=false; m.hp=55; bot.reviveT=0; beep(880,.15,'sine',.07); } }
+        return;
+      }
+    }
+    // revive fallen ally if close and no zombie on top of us
+    const fallen=snap.bots.find(b=>b.down && b!==bot);
+    if (fallen && Math.hypot(fallen.x-bot.x,fallen.y-bot.y)<340 && (!target || Math.hypot(target.x-bot.x,target.y-bot.y)>170)){
+      if (Math.hypot(fallen.x-bot.x,fallen.y-bot.y)>44) botMove(bot,fallen.x,fallen.y,D.speed*bot.skill,dt);
+      else { bot.reviveT+=dt; if (bot.reviveT>2.2){ fallen.down=false; fallen.hp=55; bot.reviveT=0; } }
+      return;
+    }
+  } else {
+    // versus: hunt the player, but finish weak bots too
+    const cands=[{e:m,w:0},...snap.bots.filter(b=>b!==bot&&!b.dead).map(b=>({e:b,w:1}))];
+    cands.sort((a,b)=>{
+      const sa=(a.e.x-bot.x)**2+(a.e.y-bot.y)**2 + a.e.hp*260 + a.w*45000;
+      const sb=(b.e.x-bot.x)**2+(b.e.y-bot.y)**2 + b.e.hp*260 + b.w*45000;
+      return sa-sb; });
+    target=cands[0] ? cands[0].e : null;
+    if (target && target.dead) target=null;
+  }
+  const anchor = solo.mode==='zombie' ? m : null;
+  if (!target){
+    // regroup near player (zombie) or patrol (versus)
+    if (anchor){
+      const i=snap.bots.indexOf(bot), gx=anchor.x+Math.cos(i*2.1)*120, gy=anchor.y+Math.sin(i*2.1)*120;
+      if (Math.hypot(gx-bot.x,gy-bot.y)>40) botMove(bot,gx,gy,D.speed*bot.skill,dt);
+      bot.angle=Math.atan2(anchor.y-bot.y,anchor.x-bot.x)+Math.PI;
+    } else {
+      if (now>bot.wanderAt){ bot.wanderAt=now+2200; bot.tx=150+Math.random()*1300; bot.ty=150+Math.random()*900; }
+      botMove(bot,bot.tx,bot.ty,D.speed*.8*bot.skill,dt);
+      bot.angle=Math.atan2(bot.ty-bot.y,bot.tx-bot.x);
+    }
+    // heal up while safe
+    if (bot.hp<bot.maxHp && now>bot.healAt){ bot.hp=Math.min(bot.maxHp,bot.hp+6); bot.healAt=now+500; }
+    return;
+  }
+  const dist=Math.hypot(target.x-bot.x,target.y-bot.y);
+  const visible=losClear(bot,target);
+  if (visible && bot.target!==target){ bot.target=target; bot.seenAt=now; }
+  if (!visible) bot.seenAt=now; // must re-acquire
+  botPickWeapon(bot,dist);
+  // desired range by weapon
+  const ideal = bot.weapon==='shotgun'?150 : bot.weapon==='sniper'?520 : 300;
+  const lowHp = bot.hp < bot.maxHp*.32;
+  const reloading = now < bot.reloadingUntil;
+  if ((lowHp || reloading) && Math.random()<D.cover){
+    const cp=coverPoint(bot,target);
+    if (cp) botMove(bot,cp.x,cp.y,D.speed*1.1*bot.skill,dt);
+    if (lowHp && !visible && now>bot.healAt){ bot.hp=Math.min(bot.maxHp,bot.hp+8); bot.healAt=now+450; }
+  } else if (!visible || dist>ideal+70){
+    botMove(bot,target.x,target.y,D.speed*bot.skill,dt);
+  } else if (dist<ideal-90){
+    const away=Math.atan2(bot.y-target.y,bot.x-target.x);
+    botMove(bot,bot.x+Math.cos(away)*160,bot.y+Math.sin(away)*160,D.speed*.9*bot.skill,dt);
+  } else {
+    // strafe around target, flipping direction unpredictably
+    if (now>bot.strafeAt){ bot.strafeAt=now+500+Math.random()*900; if (Math.random()<.6) bot.strafeDir*=-1; }
+    const a=Math.atan2(target.y-bot.y,target.x-bot.x)+Math.PI/2*bot.strafeDir;
+    botMove(bot,bot.x+Math.cos(a)*140,bot.y+Math.sin(a)*140,D.speed*D.strafe*bot.skill,dt);
+  }
+  // aim with target leading + difficulty error
+  const tvx=target.vx||0, tvy=target.vy||0;
+  const flight=dist/WSTATS[bot.weapon].speed;
+  const aimX=target.x+tvx*flight*D.lead, aimY=target.y+tvy*flight*D.lead;
+  bot.angle=Math.atan2(aimY-bot.y,aimX-bot.x);
+  // fire in bursts after human-like reaction delay
+  const canFire = visible && dist<640 && now-bot.seenAt>D.react/bot.skill && now>=bot.burstPauseUntil;
+  if (canFire){
+    if (bot.burstLeft<=0) bot.burstLeft=D.burst;
+    const err=(Math.random()-.5)*2*D.aimErr/bot.skill;
+    if (soloShoot(bot,bot.angle+err,bot.team==='ally'?'ally':'bot',D.dmgMul)){
+      bot.burstLeft-=1;
+      if (bot.burstLeft<=0) bot.burstPauseUntil=now+D.pause*(0.7+Math.random()*.6);
+    }
+  }
+}
+function soloSpawnWave(now){
+  snap.wave+=1;
+  const count=5+snap.wave*3;
+  for (let i=0;i<count;i++){
+    const edge=Math.floor(Math.random()*4);
+    const z={ id:'z'+now+'_'+i, giant:false,
+      x:edge===0?40:edge===1?WORLD.w-40:Math.random()*WORLD.w,
+      y:edge===2?40:edge===3?WORLD.h-40:Math.random()*WORLD.h,
+      hp:40+snap.wave*14, speed:55+Math.random()*35+snap.wave*3,
+      dmg:8+snap.wave, angle:0, lastHit:0, vx:0, vy:0 };
+    z.maxHp=z.hp; snap.zombies.push(z);
+  }
+  if (snap.wave%5===0){
+    const g={ id:'giant'+now, giant:true, x:WORLD.w/2, y:80, hp:900+snap.wave*160,
+      speed:42, dmg:30, angle:0, lastHit:0, vx:0, vy:0 };
+    g.maxHp=g.hp; snap.zombies.push(g);
+  }
+  solo.waveState='active';
+  beep(196,.25,'sawtooth',.07);
+}
+function hurtSoloPlayer(dmg){
+  const m=snap.players[0];
+  if (m.dead||m.down) return;
+  m.hp-=dmg;
+  if (m.hp<=0){
+    m.hp=0;
+    if (solo.mode==='zombie'){ m.down=true; m.dead=true; m.bleedAt=performance.now()+18000; }
+    else { m.dead=true; m.respawnAt=performance.now()+3000; }
+  }
+}
+function tickSolo(dt){
+  const now=performance.now(), m=snap.players[0];
+  // sync player entity with local movement
+  m.x=myPos.x; m.y=myPos.y; m.angle=myAngle;
+  m.vx=joyVec.x*245; m.vy=joyVec.y*245;
+  if (m.weapon!==save.weapon){ m.weapon=save.weapon; m.ammo=WSTATS[save.weapon].mag; m.reloadingUntil=0; }
+  if (m.reloadingUntil && now>=m.reloadingUntil){ m.ammo=WSTATS[m.weapon].mag; m.reloadingUntil=0; }
+  m.reloading = now<m.reloadingUntil;
+  if (firing && !m.dead) soloShoot(m,myAngle,'player',1);
+  // player revive fallen ally by standing close
+  if (solo.mode==='zombie' && !m.dead){
+    const fallen=snap.bots.find(b=>b.down);
+    if (fallen && Math.hypot(fallen.x-m.x,fallen.y-m.y)<52){
+      fallen.reviveT=(fallen.reviveT||0)+dt;
+      if (fallen.reviveT>2.2){ fallen.down=false; fallen.hp=55; fallen.reviveT=0; beep(880,.15,'sine',.07); }
+    }
+  }
+  if (solo.mode==='zombie'){
+    if (solo.waveState==='waiting' && now>=solo.nextWaveAt) soloSpawnWave(now);
+    if (solo.waveState==='active' && snap.zombies.length===0){
+      solo.waveState='waiting'; solo.nextWaveAt=now+4000;
+      soloAward(10+snap.wave*2,0);
+      m.hp=Math.min(m.maxHp,m.hp+25);
+      for (const b of snap.bots) if(!b.dead&&!b.down) b.hp=Math.min(b.maxHp,b.hp+25);
+    }
+    const targets=[m,...snap.bots].filter(e=>!e.dead&&!e.down);
+    for (const z of snap.zombies){
+      if (!targets.length) break;
+      const t=targets.reduce((a,b)=>((z.x-a.x)**2+(z.y-a.y)**2)<((z.x-b.x)**2+(z.y-b.y)**2)?a:b);
+      const dx=t.x-z.x, dy=t.y-z.y, d=Math.hypot(dx,dy)||1;
+      z.angle=Math.atan2(dy,dx); z.vx=dx/d*z.speed; z.vy=dy/d*z.speed;
+      if (d>(z.giant?46:30)){ z.x+=z.vx*dt; z.y+=z.vy*dt; collideLocal(z,z.giant?34:18); }
+      else if (now-z.lastHit>700){
+        z.lastHit=now;
+        if (t===m) hurtSoloPlayer(z.dmg);
+        else { t.hp-=z.dmg; if(t.hp<=0){ t.hp=0; t.down=true; t.bleedAt=now+18000; } }
+      }
+    }
+    // wipe = game over
+    const anyUp=[m,...snap.bots].some(e=>!e.dead&&!e.down);
+    const playerGone=m.down && now>m.bleedAt;
+    if (!anyUp || playerGone){ snap.started=false; showResults(); return; }
+  } else {
+    if (m.dead && now>=m.respawnAt){
+      m.dead=false; m.hp=m.maxHp; myPos={x:200+Math.random()*1200,y:200+Math.random()*800};
+      m.ammo=WSTATS[m.weapon].mag;
+    }
+    for (const b of snap.bots){
+      if (b.dead && now>=b.respawnAt){ b.dead=false; b.hp=b.maxHp; b.x=200+Math.random()*1200; b.y=200+Math.random()*800; }
+    }
+    if (Date.now()>=snap.endsAt){ snap.started=false; showResults(); return; }
+  }
+  for (const b of snap.bots) botThink(b,dt,now);
+  // bullets
+  snap.bullets=snap.bullets.filter(b=>{
+    b.x+=b.vx*dt; b.y+=b.vy*dt; b.life-=dt;
+    if (b.life<=0||b.x<0||b.y<0||b.x>WORLD.w||b.y>WORLD.h) return false;
+    for (const o of OBSTACLES) if (b.x>o.x&&b.x<o.x+o.w&&b.y>o.y&&b.y<o.y+o.h) return false;
+    if (b.team==='player'||b.team==='ally'){
+      for (const z of snap.zombies){
+        if ((b.x-z.x)**2+(b.y-z.y)**2 < (z.giant?38:22)**2){
+          z.hp-=b.dmg;
+          if (z.hp<=0){
+            snap.zombies=snap.zombies.filter(x=>x!==z);
+            if (b.owner===m){ m.kills+=1; soloAward(z.giant?60:7, z.giant?300:50); beep(990,.07,'sine',.05); }
+            else { b.owner.kills+=1; b.owner.score+=z.giant?300:50; }
+          }
+          return false;
+        }
+      }
+      if (b.team==='player'){
+        for (const bot of snap.bots){
+          if (bot.team==='enemy'&&!bot.dead&&(b.x-bot.x)**2+(b.y-bot.y)**2<22**2){
+            bot.hp-=b.dmg;
+            if (bot.hp<=0){ bot.dead=true; bot.respawnAt=now+3000; m.kills+=1; soloAward(15,100); beep(990,.09,'sine',.06); }
+            return false;
+          }
+        }
+      }
+    } else { // enemy bot bullet
+      if (!m.dead && (b.x-m.x)**2+(b.y-m.y)**2<22**2){
+        hurtSoloPlayer(b.dmg);
+        if (m.dead && b.owner){ b.owner.kills+=1; b.owner.score+=100; }
+        return false;
+      }
+      for (const bot of snap.bots){
+        if (bot!==b.owner&&!bot.dead&&(b.x-bot.x)**2+(b.y-bot.y)**2<22**2){
+          bot.hp-=b.dmg;
+          if (bot.hp<=0){ bot.dead=true; bot.respawnAt=now+3000; if(b.owner){b.owner.kills+=1;b.owner.score+=100;} }
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+}
+// offline detection: offer solo when server unreachable
+function setOfflineUI(off){ $('offlineBar').style.display = off ? 'block' : 'none'; }
+addEventListener('offline', ()=>setOfflineUI(true));
+addEventListener('online', ()=>setOfflineUI(false));
+if (!navigator.onLine) setOfflineUI(true);
+else {
+  const ctl = ('AbortController' in window) ? new AbortController() : null;
+  const timer = ctl ? setTimeout(()=>ctl.abort(), 3500) : null;
+  fetch('/api/health', ctl ? {signal:ctl.signal} : {})
+    .then(r=>{ if(timer)clearTimeout(timer); if(!r.ok) setOfflineUI(true); })
+    .catch(()=>setOfflineUI(true));
+}
+// cache the page for offline play after first load
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+window.__soloTest = { startSolo, tickSolo, DIFFS, get snap(){return snap;}, get solo(){return solo;} };
+
+</script>
+</body>
+</html>

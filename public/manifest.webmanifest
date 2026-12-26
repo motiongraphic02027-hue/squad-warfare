@@ -1,0 +1,10 @@
+{
+  "name": "Squad Warfare — حرب الأصحاب",
+  "short_name": "Squad Warfare",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b1026",
+  "theme_color": "#0b1026",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
