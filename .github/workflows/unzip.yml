@@ -1,0 +1,22 @@
+name: unzip-game
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract game package
+        run: |
+          mkdir -p /tmp/x
+          unzip -o squad-warfare-standalone.zip -d /tmp/x
+          src=$(dirname "$(find /tmp/x -name server.js | head -1)")
+          cp -a "$src"/. .
+          rm -f squad-warfare-standalone.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add game files including public folder"
+          git push
