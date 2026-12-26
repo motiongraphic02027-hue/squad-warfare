@@ -12,9 +12,13 @@
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b1026;color:#fff;
     font-family:"Segoe UI",Tahoma,Arial,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
   #game{position:fixed;inset:0;display:none}
-  canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+  canvas#cv{display:none}
+  #cv3d{z-index:0}
+  .screen{z-index:3}
+  #game{z-index:1}
+  #hud{z-index:2}
   .screen{position:fixed;inset:0;overflow-y:auto;padding:22px 16px 40px;
-    background:radial-gradient(900px 500px at 50% -10%,#2a1e5c 0%,#141b3d 45%,#0b1026 100%)}
+    background:radial-gradient(900px 500px at 50% -10%,rgba(42,30,92,.62) 0%,rgba(20,27,61,.55) 45%,rgba(11,16,38,.5) 100%)}
   .wrap{max-width:640px;margin:0 auto;text-align:center}
   .logo{font-size:44px;font-weight:900;letter-spacing:1px;line-height:1.05;margin:14px 0 2px;
     color:#ffdd46;text-shadow:0 3px 0 #000,0 6px 18px rgba(0,0,0,.6)}
@@ -75,6 +79,17 @@
     background:rgba(255,221,70,.85);border:3px solid #000}
   #fireBtn{bottom:34px;left:24px;width:104px;height:104px;font-size:19px;background:rgba(233,51,35,.55)}
   #swapBtn{bottom:150px;left:38px;width:66px;height:66px;font-size:13px;background:rgba(83,181,249,.5)}
+  #jumpBtn{bottom:150px;right:34px;width:66px;height:66px;font-size:14px;background:rgba(117,249,76,.45)}
+  #reloadBtn{bottom:228px;left:44px;width:58px;height:58px;font-size:12px;background:rgba(255,196,0,.5)}
+  #aimBtn{bottom:228px;right:44px;width:58px;height:58px;font-size:20px;background:rgba(255,255,255,.28)}
+  #crosshair{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;pointer-events:none;opacity:.95}
+  #crosshair:before,#crosshair:after{content:'';position:absolute;background:#ffdd46;box-shadow:0 0 4px #000}
+  #crosshair:before{left:12px;top:0;width:2px;height:26px}
+  #crosshair:after{top:12px;left:0;height:2px;width:26px}
+  #dmgVin{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;
+    background:radial-gradient(ellipse at center,transparent 42%,rgba(220,20,10,.75) 100%)}
+  select#qualitySel{width:100%;padding:12px;border-radius:12px;border:2px solid #33407a;background:#0e1533;
+    color:#fff;font-size:17px;font-weight:800;font-family:inherit;text-align:center}
   #muteBtn{top:118px;right:10px;width:46px;height:46px;font-size:19px}
   #deadMsg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
     font-size:34px;font-weight:900;text-shadow:0 3px 0 #000;background:rgba(120,0,0,.35)}
@@ -128,8 +143,17 @@
       <button class="big" id="soloBtn">ابدأ لوحدك 🔥</button>
     </div>
     <button class="ghost" id="shopBtn">🛒 متجر الأسلحة</button>
-    <p class="hint">لعبة خفيفة جداً من غير تثبيت تقيل. اعمل غرفة وابعت الكود لصحابك،
-      وكل واحد يدخل من موبايله. التحكم: عصاية الحركة وزرار الضرب، أو WASD والماوس على الكمبيوتر.</p>
+    <div class="card">
+      <p class="hint" style="margin:0 0 8px">🎨 جودة الرسومات ثلاثية الأبعاد</p>
+      <select id="qualitySel">
+        <option value="low">خفيفة — أسرع على الموبايلات الضعيفة</option>
+        <option value="medium">متوسطة</option>
+        <option value="high">عالية — أحلى شكل 🔥</option>
+      </select>
+    </div>
+    <p class="hint">شوتر ثلاثي الأبعاد بجنود حقيقيين بلبس حرب كامل. اعمل غرفة وابعت الكود لصحابك،
+      وكل واحد يدخل من موبايله. التحكم: عصاية للحركة، اسحب على الشاشة للتصويب،
+      وزرار ضرب ونط وتعمير وتصويب دقيق — أو WASD والماوس على الكمبيوتر (مسافة للنط، R للتعمير، Shift للجري).</p>
   </div>
 </div>
 
@@ -168,6 +192,11 @@
     <div class="ctl" id="joy"><div id="joyKnob"></div></div>
     <button class="ctl" id="fireBtn">اضرب 🔥</button>
     <button class="ctl" id="swapBtn">بدّل سلاح</button>
+    <button class="ctl" id="jumpBtn">انط ⬆️</button>
+    <button class="ctl" id="reloadBtn">عمّر 🔄</button>
+    <button class="ctl" id="aimBtn">🎯</button>
+    <div id="crosshair"></div>
+    <div id="dmgVin"></div>
     <button class="ctl" id="muteBtn">🔊</button>
     <div id="deadMsg">متّ! هترجع بعد ثواني…</div>
     <div id="results"><div class="card">
@@ -334,8 +363,8 @@ function showResults(){
   $('resTable').innerHTML = '<tr><th>#</th><th>اللاعب</th><th>نقاط</th><th>قتلات</th><th>عملات</th></tr>' + rows;
   $('results').style.display = 'flex';
 }
-addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key === ' ') firing = true; });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; if (e.key === ' ') firing = false; });
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 cv.addEventListener('pointermove', e => { mouseAim = { x: e.clientX, y: e.clientY }; });
 cv.addEventListener('pointerdown', e => { mouseAim = { x: e.clientX, y: e.clientY }; firing = true; });
 addEventListener('pointerup', () => { if (!fireHeld) firing = false; });
@@ -379,7 +408,8 @@ async function sendState(force){
     await fetch('/api/rooms/' + roomCode + '/state', { method:'POST',
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ playerId: myId, x: myPos.x, y: myPos.y, angle: myAngle,
-        firing, weapon: save.weapon }) });
+        firing, weapon: save.weapon, reload: !!window.__reloadQueued }) });
+    window.__reloadQueued = false;
   } catch(e){}
 }
 let lastT = performance.now();
@@ -918,5 +948,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
 window.__soloTest = { startSolo, tickSolo, DIFFS, get snap(){return snap;}, get solo(){return solo;} };
 
 </script>
+<script src="/three.min.js"></script>
+<script src="/game3d.js"></script>
 </body>
 </html>
